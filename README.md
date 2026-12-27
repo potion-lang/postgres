@@ -1,6 +1,6 @@
 # potion_postgres
 
-Postgres for Potion's [checked SQL queries](https://github.com/Fabsolute/potion/blob/main/docs/sql.md):
+Postgres for Potion's [checked SQL queries](https://github.com/potion-language/potion/blob/main/docs/sql.md):
 a pool of connections that a supervisor runs, on
 [Postgrex](https://github.com/elixir-ecto/postgrex).
 
@@ -27,7 +27,7 @@ It is not on Hex yet. Depend on the folder:
 
 ```toml
 [dependencies]
-potion_postgres = { path = "../potion/packages/postgres" }
+potion_postgres = { path = "../postgres" }
 
 [sql]
 dialect = "postgres"
@@ -76,7 +76,7 @@ until it connects.
 
 ## Types
 
-Values are Potion's, as [docs/sql.md](https://github.com/Fabsolute/potion/blob/main/docs/sql.md#types)
+Values are Potion's, as [docs/sql.md](https://github.com/potion-language/potion/blob/main/docs/sql.md#types)
 lists them. In particular:
 
 - `numeric` is its exact digits, `"12.50"`; a parameter may also be an `int`
@@ -123,9 +123,19 @@ App.Db.transaction((tx): Result<int, SqlError> -> {
 ## Tests
 
 ```sh
-cd packages/postgres && potion test       # no database needed
-cd packages/postgres/db_tests && ./run.sh postgres://postgres:secret@localhost:5432/potion_test
+potion test                              # no database needed
+cd db_tests && ./run.sh postgres://postgres:secret@localhost:5432/potion_test
 ```
 
 The second drops and makes again the schema `public` of the database it is
 given, which must have PostGIS available.
+
+## Development
+
+Clone [potion](https://github.com/potion-language/potion) next to this repository and put its `potion` on your `PATH`.
+`potion-commit` names the compiler's commit that the tests last passed with. Update it when they
+pass with a newer one:
+
+```bash
+git -C ../potion rev-parse HEAD >potion-commit
+```
