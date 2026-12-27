@@ -19,7 +19,7 @@ module Users {
 ```
 
 `App.Db` has the four calls of every Potion database: `all<T>`, `one<T>`,
-`run` and `transaction`. [example/](example) is a small shop that uses them.
+`run` and `transaction`. [examples/shop](examples/shop) is a small shop that uses them.
 
 ## Install
 

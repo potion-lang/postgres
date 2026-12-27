@@ -1,6 +1,6 @@
 # A small shop on Postgres.
 #   createdb shop
-#   cd example
+#   cd examples/shop
 #   export DATABASE_URL=postgres://user:password@localhost:5432/shop
 #   potion migrate        # makes the tables: migrations/
 #   potion run Shop demo
@@ -13,7 +13,7 @@ version = "0.1.0"
 supervisor = "App"
 
 [dependencies]
-potion_postgres = { path = ".." }
+potion_postgres = { path = "../.." }
 
 [sql]
 dialect = "postgres"
