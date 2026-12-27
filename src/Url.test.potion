@@ -1,9 +1,5 @@
 namespace Postgres;
 
-extern module unicode {
-    unchecked function characters_to_list(text: string): unknown;
-}
-
 partial module Url {
     test "every part, percent-decoded" {
         assert options("postgres://ada:p%40ss%3Aw:x@db.example.com:5433/my%20shop") == Ok([
@@ -19,7 +15,7 @@ partial module Url {
             (#channel_binding, #require), (#connect_timeout, 5000),
         ]);
         assert options("postgres://h/d?sslmode=verify-full&sslrootcert=/ca.pem") == Ok([
-            (#database, "d"), (#hostname, "h"), (#ssl, [(#verify, #verify_peer), (#cacertfile, unicode.characters_to_list("/ca.pem"))]),
+            (#database, "d"), (#hostname, "h"), (#ssl, [(#verify, #verify_peer), (#cacertfile, String.to_charlist("/ca.pem"))]),
         ]);
     }
 

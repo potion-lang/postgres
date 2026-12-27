@@ -8,9 +8,6 @@ extern module uri_string {
 extern module maps {
     unchecked function get(key: atom, entries: unknown, default: unknown): unknown;
 }
-extern module unicode {
-    unchecked function characters_to_list(text: string): unknown;
-}
 
 /// A database's URL, `postgres://user:password@host:5432/name?sslmode=verify-full`.
 module Url {
@@ -119,7 +116,7 @@ module Url {
     function ssl_options(settings: list<(string, string)>): Result<list<(atom, unknown)>, string> {
         const authorities: list<(atom, unknown)> = match (setting(settings, "sslrootcert", "system")) {
             "system" -> [],
-            file -> [(#cacertfile, unicode.characters_to_list(file))],
+            file -> [(#cacertfile, String.to_charlist(file))],
         };
         return match (setting(settings, "sslmode", "disable")) {
             "disable" -> Ok([]),
