@@ -98,6 +98,20 @@ module ValuesTest {
         assert const Error((_, _)) = try App.Db.one<string>(sql"select ${"1e999999999"}::numeric as n");
     }
 
+    test "decimals for numeric" {
+        db();
+        for (const text in ["0", "-0.5", "12.5", "0.0001", "100000000000000000000.01", "-1200"]) {
+            const n = Decimal.of(text);
+            assert App.Db.one<Decimal>(sql"select ${n}::numeric as n") == Ok(Ok(n));
+            assert App.Db.one<string>(unchecked sql"select ${n}::numeric::text as n") == Ok(Ok(text));
+        }
+        assert App.Db.one<Decimal>(sql"select ${"12.50"}::numeric as n") == Ok(Ok(Decimal.of("12.5")));
+        assert App.Db.one<Option<Decimal>>(sql"select sum(n) as n from unnest(${[Decimal.of("0.1"), Decimal.of("0.2")]}::numeric[]) as n") == Ok(Ok(Ok(Decimal.of("0.3"))));
+        const none: Option<Decimal> = #none;
+        assert App.Db.one<Option<Decimal>>(sql"select ${none}::numeric as n") == Ok(Ok(#none));
+        assert const Error((#read, _)) = App.Db.one<Decimal>(sql"select ${"NaN"}::numeric as n");
+    }
+
     test "times: microseconds are cut, infinity is no date" {
         db();
         const Ok(late) = App.Db.one<DateTime>(unchecked sql"select '2026-12-25 18:30:00.123999+03'::timestamptz") else {

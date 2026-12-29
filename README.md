@@ -79,8 +79,10 @@ until it connects.
 Values are Potion's, as [docs/sql.md](https://github.com/potion-language/potion/blob/main/docs/sql.md#types)
 lists them. In particular:
 
-- `numeric` is its exact digits, `"12.50"`; a parameter may also be an `int`
-  or a `float`. A `string` that is not a number raises.
+- `numeric` is a `Decimal`, or a `string` of its exact digits, `"12.50"`; a
+  parameter may also be an `int` or a `float`. A `string` that is not a
+  number raises. `NaN` and `Infinity` are no `Decimal`: reading one as such
+  gives `Error((#read, ...))`.
 - `timestamptz` is a `DateTime`: microseconds are cut to milliseconds.
 - `real` has fewer digits than a `float`: `1.1` in a `real` column is read
   as `1.100000023841858`.

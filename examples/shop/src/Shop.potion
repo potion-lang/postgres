@@ -1,12 +1,12 @@
 /// A row of `products`, each field from the column of its name.
-struct Product(id: int, name: string, price: string, stock: int, tags: list<string>);
+struct Product(id: int, name: string, price: Decimal, stock: int, tags: list<string>);
 
 /// An order with its product's name; `note` can be NULL.
 struct Order(name: string, count: int, note: Option<string>, placed: DateTime);
 
 module Shop {
     /// A new product, or an `Error` when there is one of that name.
-    export function add(name: string, price: string, stock: int, tags: list<string>): Result<int, SqlError> {
+    export function add(name: string, price: Decimal, stock: int, tags: list<string>): Result<int, SqlError> {
         const id = App.Db.one<int>(sql"
             insert into products (name, price, stock, tags)
             values (${name}, ${price}, ${stock}, ${tags})
@@ -49,11 +49,11 @@ module Shop {
     export function demo() {
         App.Db.run(sql"delete from orders");
         App.Db.run(sql"delete from products");
-        const Ok(tea) = add("tea", "4.50", 10, ["drink", "hot"]) else {
+        const Ok(tea) = add("tea", Decimal.of("4.50"), 10, ["drink", "hot"]) else {
             raise "the tea was not added";
         };
-        add("juice", "3", 2, ["drink"]);
-        IO.println(match (add("tea", "5", 1, [])) {
+        add("juice", Decimal.of(3), 2, ["drink"]);
+        IO.println(match (add("tea", Decimal.of(5), 1, [])) {
             Error((#unique, _)) -> "there is tea already",
             _ -> "two teas?",
         });
@@ -62,7 +62,7 @@ module Shop {
         IO.println(said(order(-1, 1)));
         if (const Ok(products) = tagged("drink")) {
             for (const p in products) {
-                IO.println("${p.name}: ${p.price}, ${p.stock} left");
+                IO.println("${p.name}: ${p.price.format(2)}, ${p.stock} left");
             }
         }
         if (const Ok(all) = orders()) {
