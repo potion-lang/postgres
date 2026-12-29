@@ -1,6 +1,6 @@
 # potion_postgres
 
-Postgres for Potion's [checked SQL queries](https://github.com/potion-language/potion/blob/main/docs/sql.md):
+Postgres for Potion's [checked SQL queries](https://github.com/potion-lang/potion/blob/main/docs/sql.md):
 a pool of connections that a supervisor runs, on
 [Postgrex](https://github.com/elixir-ecto/postgrex).
 
@@ -76,7 +76,7 @@ until it connects.
 
 ## Types
 
-Values are Potion's, as [docs/sql.md](https://github.com/potion-language/potion/blob/main/docs/sql.md#types)
+Values are Potion's, as [docs/sql.md](https://github.com/potion-lang/potion/blob/main/docs/sql.md#types)
 lists them. In particular:
 
 - `numeric` is a `Decimal`, or a `string` of its exact digits, `"12.50"`; a
@@ -134,7 +134,7 @@ given, which must have PostGIS available.
 
 ## Development
 
-Clone [potion](https://github.com/potion-language/potion) next to this repository and put its `potion` on your `PATH`.
+Clone [potion](https://github.com/potion-lang/potion) next to this repository and put its `potion` on your `PATH`.
 `potion-commit` names the compiler's commit that the tests last passed with. Update it when they
 pass with a newer one:
 

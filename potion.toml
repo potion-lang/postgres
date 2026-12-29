@@ -9,7 +9,7 @@ version = "0.1.0"
 [package]
 description = "Postgres for Potion's checked SQL queries, on Postgrex."
 licenses = ["Apache-2.0"]
-links = { GitHub = "https://github.com/potion-language/postgres" }
+links = { GitHub = "https://github.com/potion-lang/postgres" }
 
 [dependencies]
 postgrex = "~> 0.23.1"
