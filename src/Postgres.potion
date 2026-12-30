@@ -1,7 +1,7 @@
 use Postgres;
 
 extern elixir module Postgrex {
-    unchecked function start_link(options: list<(atom, unknown)>): Result<pid<void>, unknown>;
+    unchecked function start_link(options: Url.Options): Result<pid<void>, unknown>;
 }
 extern module application {
     unchecked function ensure_all_started(name: atom): Result<list<atom>, unknown>;
@@ -36,9 +36,9 @@ extern server Postgres(
         Types.add_binary([...db.binary_types, ...[(name, form) in Sql.declared_types() if form == #bytes -> name]]);
         Queries.set_timeout(name, db.timeout);
         return Postgrex.start_link([
-            (#name, name),
-            (#pool_size, db.pool_size),
-            (#types, #"Potion.Postgres.Types"),
+            name: name,
+            pool_size: db.pool_size,
+            types: #"Potion.Postgres.Types",
             ...options,
         ]);
     }

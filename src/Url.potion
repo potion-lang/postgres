@@ -11,9 +11,29 @@ extern module maps {
 
 /// A database's URL, `postgres://user:password@host:5432/name?sslmode=verify-full`.
 module Url {
+    /// What `Postgrex.start_link` takes, as far as it is used here.
+    export type Options = [
+        name: atom,
+        pool_size: int,
+        types: atom,
+        username: string,
+        password: string,
+        database: string,
+        hostname: string,
+        socket_dir: string,
+        port: int,
+        parameters: [application_name: string],
+        ssl: Url.SslOptions,
+        channel_binding: #disable | #prefer | #require,
+        connect_timeout: int,
+    ];
+
+    /// Those of Erlang's `ssl`.
+    export type SslOptions = [verify: #verify_none | #verify_peer, server_name_indication: #disable, cacertfile: list<int>, cacerts: unknown];
+
     /// The options of `Postgrex.start_link` that `url` says, or what is
     /// wrong with it. No message has the URL in it: it holds the password.
-    export function options(url: string): Result<list<(atom, unknown)>, string> {
+    export function options(url: string): Result<Options, string> {
         const parsed = uri_string.parse(url);
         const scheme = text_of(parsed, #scheme);
         if (scheme != "postgres" && scheme != "postgresql") {
@@ -39,30 +59,29 @@ module Url {
         const application = setting(settings, "application_name", "");
         // What the URL leaves out is for Postgrex to fill in, from PGUSER,
         // PGPASSWORD and PGDATABASE.
-        return Ok([
-            ...given(#username, user_name),
-            ...given(#password, secret),
-            ...given(#database, database),
+        const options: Options = [
+            ...(user_name == "" ? [] : [username: user_name]),
+            ...(secret == "" ? [] : [password: secret]),
+            ...(database == "" ? [] : [database: database]),
             ...at(host),
             ...port(maps.get(#port, parsed, #none)),
-            ...(application == "" ? [] : [(#parameters, [(#application_name, application)])]),
+            ...(application == "" ? [] : [parameters: [application_name: application]]),
             ...ssl,
             ...binding,
             ...wait,
-        ]);
+        ];
+        return Ok(options);
     }
 
-    function given(name: atom, value: string): list<(atom, unknown)> -> value == "" ? [] : [(name, value)];
-
     // A host that is a path is the folder of the server's Unix socket.
-    function at(host: string): list<(atom, unknown)> -> match (host) {
+    function at(host: string): Options -> match (host) {
         "" -> [],
-        "/" + _ -> [(#socket_dir, host)],
-        _ -> [(#hostname, host)],
+        "/" + _ -> [socket_dir: host],
+        _ -> [hostname: host],
     };
 
-    function port(n: unknown): list<(atom, unknown)> -> match (n) {
-        p: int -> [(#port, p)],
+    function port(n: unknown): Options -> match (n) {
+        p: int -> [port: p],
         _ -> [],
     };
 
@@ -113,45 +132,42 @@ module Url {
     // As in Postgres's own clients: `require` encrypts without checking who
     // the server is, `verify-ca` checks its certificate, and `verify-full`
     // its name too.
-    function ssl_options(settings: list<(string, string)>): Result<list<(atom, unknown)>, string> {
-        const authorities: list<(atom, unknown)> = match (setting(settings, "sslrootcert", "system")) {
+    function ssl_options(settings: list<(string, string)>): Result<Options, string> {
+        const authorities: SslOptions = match (setting(settings, "sslrootcert", "system")) {
             "system" -> [],
-            file -> [(#cacertfile, String.to_charlist(file))],
+            file -> [cacertfile: String.to_charlist(file)],
         };
         return match (setting(settings, "sslmode", "disable")) {
             "disable" -> Ok([]),
-            "require" -> Ok([(#ssl, [(#verify, #verify_none)])]),
-            "verify-ca" -> Ok([(#ssl, checked([(#server_name_indication, #disable), ...authorities]))]),
-            "verify-full" -> Ok([(#ssl, checked(authorities))]),
+            "require" -> Ok([ssl: [verify: #verify_none]]),
+            "verify-ca" -> Ok([ssl: checked([server_name_indication: #disable, ...authorities])]),
+            "verify-full" -> Ok([ssl: checked(authorities)]),
             other -> Error("the database's URL says sslmode=${other}, which this package does not know: write disable, require, verify-ca or verify-full"),
         };
     }
 
-    function checked(options: list<(atom, unknown)>): unknown {
-        const all: list<(atom, unknown)> = [(#verify, #verify_peer), ...options];
-        for (const (name, _) in options) {
-            if (name == #cacertfile) {
-                return all;
-            }
-        }
-        return [(#cacerts, public_key.cacerts_get()), ...all];
+    function checked(options: SslOptions): SslOptions {
+        const all: SslOptions = [verify: #verify_peer, ...options];
+        return Keyword.has(options, #cacertfile) ? all : [cacerts: public_key.cacerts_get(), ...all];
     }
 
-    function binding_options(settings: list<(string, string)>): Result<list<(atom, unknown)>, string> -> match (setting(settings, "channel_binding", "")) {
+    function binding_options(settings: list<(string, string)>): Result<Options, string> -> match (setting(settings, "channel_binding", "")) {
         "" -> Ok([]),
-        "disable" -> Ok([(#channel_binding, #disable)]),
-        "prefer" -> Ok([(#channel_binding, #prefer)]),
-        "require" -> Ok([(#channel_binding, #require)]),
+        "disable" -> Ok([channel_binding: #disable]),
+        "prefer" -> Ok([channel_binding: #prefer]),
+        "require" -> Ok([channel_binding: #require]),
         other -> Error("the database's URL says channel_binding=${other}: write disable, prefer or require"),
     };
 
-    function connect_timeout(settings: list<(string, string)>): Result<list<(atom, unknown)>, string> -> match (setting(settings, "connect_timeout", "")) {
+    function connect_timeout(settings: list<(string, string)>): Result<Options, string> -> match (setting(settings, "connect_timeout", "")) {
         "" -> Ok([]),
         text -> match (Int.parse(text)) {
-            Ok(seconds) if seconds > 0 -> Ok([(#connect_timeout, seconds * 1000)]),
+            Ok(seconds) if seconds > 0 -> Ok(waiting(seconds)),
             _ -> Error("the database's URL says connect_timeout=${text}: write a number of seconds"),
         },
     };
+
+    function waiting(seconds: int): Options -> [connect_timeout: seconds * 1000];
 }
 
 extern module public_key {
