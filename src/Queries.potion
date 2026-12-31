@@ -116,7 +116,7 @@ module Queries {
             },
             Error(f) -> {
                 // (What was raised says more than a connection that is gone.)
-                try undo(connection);
+                const _ = try undo(connection);
                 raise f;
             },
         };
@@ -129,7 +129,7 @@ module Queries {
 
     // (No constraint can fail here: a failure raises.)
     function control(connection: unknown, statement: string) {
-        query(connection, statement, []);
+        const _ = query(connection, statement, []);
     }
 
     // A constraint's failure as a value; any other is raised, with

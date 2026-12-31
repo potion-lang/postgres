@@ -47,12 +47,12 @@ module Shop {
     };
 
     export function demo() {
-        App.Db.run(sql"delete from orders");
-        App.Db.run(sql"delete from products");
+        const _ = App.Db.run(sql"delete from orders");
+        const _ = App.Db.run(sql"delete from products");
         const Ok(tea) = add("tea", Decimal.of("4.50"), 10, ["drink", "hot"]) else {
             raise "the tea was not added";
         };
-        add("juice", Decimal.of(3), 2, ["drink"]);
+        const _ = add("juice", Decimal.of(3), 2, ["drink"]);
         IO.println(match (add("tea", Decimal.of(5), 1, [])) {
             Error((#unique, _)) -> "there is tea already",
             _ -> "two teas?",
