@@ -176,7 +176,7 @@ module Queries {
     };
 
     function name(about: map<atom, unknown>, key: atom): string -> match (Map.get(about, key)) {
-        Ok((text: string)) -> text,
+        Ok((text: bytes)) -> Bytes.to_string_lossy(text),
         _ -> "",
     };
 }

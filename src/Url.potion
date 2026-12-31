@@ -87,14 +87,17 @@ module Url {
 
     function text_of(parsed: unknown, key: atom): string -> match (parsed) {
         entries: map<unknown, unknown> -> match (maps.get(key, entries, "")) {
-            text: string -> text,
+            text: bytes -> Bytes.to_string_lossy(text),
             _ -> "",
         },
         _ -> "",
     };
 
     function decoded(text: string): Result<string, string> -> match (uri_string.percent_decode(text)) {
-        plain: string -> Ok(plain),
+        plain: bytes -> match (Bytes.to_string(plain)) {
+            Ok(text) -> Ok(text),
+            #none -> Error("the database's URL has `%` codes that are not UTF-8 text"),
+        },
         _ -> Error("the database's URL has a `%` that starts no percent-encoded character: a `%` itself is written `%25`"),
     };
 
@@ -109,8 +112,11 @@ module Url {
         };
         let settings: list<(string, string)> = [];
         for (const pair in pairs) {
-            const (name: string, value: string) = pair else {
+            const (n: bytes, v: bytes) = pair else {
                 return Error("the database's URL has a setting without a value after its `?`");
+            };
+            const (Ok(name), Ok(value)) = (Bytes.to_string(n), Bytes.to_string(v)) else {
+                return Error("the database's URL has `%` codes that are not UTF-8 text");
             };
             if (!List.contains(["sslmode", "sslrootcert", "channel_binding", "application_name", "connect_timeout", "host"], name)) {
                 return Error("the database's URL has the setting `${name}`, which this package does not know: leave it out (it knows sslmode, sslrootcert, channel_binding, application_name, connect_timeout and host)");

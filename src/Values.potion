@@ -106,7 +106,7 @@ module Values {
     function encode_numeric(v: unknown): bytes -> match (v) {
         n: int -> Numeric.encode(Int.to_string(n)),
         x: float -> Numeric.encode(Float.to_string(x)),
-        text: string -> Numeric.encode(text),
+        text: bytes -> Numeric.encode(Bytes.to_string_lossy(text)),
         _ -> wrong("a number"),
     };
 
@@ -121,7 +121,7 @@ module Values {
 
     function encode_uuid(v: unknown): bytes {
         const text = match (v) {
-            s: string -> s,
+            b: bytes -> Bytes.to_string_lossy(b),
             _ -> "",
         };
         const plain = String.join(String.split(text, "-"), "");

@@ -11,7 +11,10 @@ module Arrays {
     function element(item: unknown): string {
         return match (item) {
             #none -> "NULL",
-            text: string -> "\"${escape(text)}\"",
+            b: bytes -> match (Bytes.to_string(b)) {
+                Ok(text) -> "\"${escape(text)}\"",
+                #none -> raise "an array of this Postgres type takes `string`s, and this one holds other bytes",
+            },
             items: list<unknown> -> encode(items),
             _ -> raise "an array of this Postgres type takes `string`s",
         };
