@@ -35,8 +35,8 @@ module TransactionsTest {
         assert App.Db.run(sql"select id from users") == Ok(2);
         // (`created` has no Potion type, and nothing reads it.)
         assert App.Db.run(sql"update users set age = 5 where name = 'ada' returning created") == Ok(1);
-        assert const Error((_, why)) = try App.Db.one<string>(sql"select name from users");
-        assert String.contains(why, "at most one row");
+        assert const Error(why) = try App.Db.one<string>(sql"select name from users");
+        assert String.contains(why.text(), "at most one row");
     }
 
     test "constraints that fail are errors with their names" {
@@ -56,12 +56,12 @@ module TransactionsTest {
     test "other failures raise with Postgres's message, and the pool goes on" {
         db();
         for (let i = 0; i < 6; i++) {
-            assert const Error((#error, why)) = try App.Db.run(unchecked sql"select nope from users");
-            assert String.contains(why, "Postgres: ERROR 42703 (undefined_column)");
+            assert const Error(why) = try App.Db.run(unchecked sql"select nope from users");
+            assert String.contains(why.text(), "Postgres: ERROR 42703 (undefined_column)");
         }
-        assert const Error((_, slow)) = try App.Db.run(unchecked sql"select pg_sleep(4)");
-        assert String.contains(slow, "Postgres: ");
-        IO.println(slow);
+        assert const Error(slow) = try App.Db.run(unchecked sql"select pg_sleep(4)");
+        assert String.contains(slow.text(), "Postgres: ");
+        IO.println(slow.text());
         assert names() == [];
     }
 
@@ -103,13 +103,13 @@ module TransactionsTest {
             tx.run(sql"insert into users (name, age) values ('ada', 1)")?;
             raise "a bug";
         });
-        assert ended == Error((#error, "a bug"));
+        assert Result.map_error(ended, f -> f.text()) == Error("a bug");
         const broken = try App.Db.transaction((tx): Result<int, SqlError> -> {
             tx.run(sql"insert into users (name, age) values ('ada', 1)")?;
             return tx.run(unchecked sql"select nope");
         });
-        assert const Error((#error, why)) = broken;
-        assert String.contains(why, "42703");
+        assert const Error(why) = broken;
+        assert String.contains(why.text(), "42703");
         assert names() == [];
     }
 
@@ -130,8 +130,8 @@ module TransactionsTest {
             tx.run(sql"insert into users (name, age) values ('bob', 0)");
             return Ok(1);
         });
-        assert const Error((#error, why)) = ended;
-        assert String.contains(why, "the transaction was rolled back, though its work gave `Ok`");
+        assert const Error(why) = ended;
+        assert String.contains(why.text(), "the transaction was rolled back, though its work gave `Ok`");
         assert names() == [];
     }
 
@@ -153,7 +153,7 @@ module TransactionsTest {
                 t.run(sql"insert into users (name, age) values ('bob', 1)")?;
                 raise "a bug";
             });
-            assert c == Error((#error, "a bug"));
+            assert Result.map_error(c, f -> f.text()) == Error("a bug");
             const d = tx.transaction((t): Result<int, SqlError> -> t.run(sql"insert into users (name, age) values ('dan', 1)"))?;
             return Ok(d);
         });
@@ -197,10 +197,10 @@ module TransactionsTest {
     }
 
     test "a URL that is wrong stops the start, and does not show the password" {
-        const Error((_, why)) = try Postgres.start(url: "mysql://me:hunter2@localhost/db") else {
+        const Error(why) = try Postgres.start(url: "mysql://me:hunter2@localhost/db") else {
             raise "it started";
         };
-        assert String.contains(why, "the database's URL is not one");
-        assert !String.contains(why, "hunter2");
+        assert String.contains(why.text(), "the database's URL is not one");
+        assert !String.contains(why.text(), "hunter2");
     }
 }

@@ -21,10 +21,6 @@ extern module persistent_term {
     unchecked function put(key: unknown, value: unknown): atom;
     unchecked function get(key: unknown, default: unknown): unknown;
 }
-extern module erlang {
-    unchecked function apply as attempted(runtime: atom, name: atom, args: list<unknown>): Result<unknown, (atom, unknown, unknown)>;
-    unchecked function apply as raised(runtime: atom, name: atom, args: list<unknown>): unknown;
-}
 
 // Queries and transactions on Postgrex. A `connection` is the pool's name,
 // or in a transaction `(#in_transaction, Connection, Timeout)`.
@@ -88,22 +84,19 @@ module Queries {
         // What `work` raises is taken out as a value: an error that comes
         // out of `DBConnection.transaction` is then its own, from `begin`
         // or from the commit.
-        const ended = attempt((): unknown -> DBConnection.transaction(pool, (conn): unknown -> {
-            const result = attempt((): unknown -> work((#in_transaction, conn, timeout)));
+        const ended = try DBConnection.transaction(pool, (conn): unknown -> {
+            const result = try work((#in_transaction, conn, timeout));
             return match (result) {
-                Ok((#ok, value)) -> value,
+                Ok(Ok(value)) -> value,
                 other -> DBConnection.rollback(conn, (#undone, other)),
             };
-        }, [(#timeout, timeout)]));
+        }, [(#timeout, timeout)]);
         return match (ended) {
             Ok((#ok, value)) -> Ok(value),
             Ok((#error, (#undone, (#ok, (#error, error))))) -> Error(error),
-            Ok((#error, (#undone, (#error, (class: atom, reason, stack))))) -> {
-                reraise((class, reason, stack));
-                raise "raised again";
-            },
+            Ok((#error, (#undone, (#error, f: Failure)))) -> raise f,
             Ok(_) -> raise "the transaction was rolled back, though its work gave `Ok`: a query in it had failed, and Postgres takes no other after that. Give that query's `Error` back, or run it in a transaction of its own inside this one",
-            Error((_, error, stack)) -> failed(error),
+            Error(f) -> failed(f.reason),
         };
     }
 
@@ -111,23 +104,21 @@ module Queries {
     // and `rollback to` is for the innermost one.
     function in_savepoint(connection: unknown, work: Fn<unknown, Result<unknown, unknown>>): Result<unknown, unknown> {
         control(connection, "savepoint potion");
-        const result = attempt((): unknown -> work(connection));
+        const result = try work(connection);
         return match (result) {
-            Ok((#ok, value)) -> {
+            Ok(Ok(value)) -> {
                 control(connection, "release savepoint potion");
                 return Ok(value);
             },
-            Ok((#error, error)) -> {
+            Ok(Error(error)) -> {
                 undo(connection);
                 return Error(error);
             },
-            Error((class: atom, reason, stack)) -> {
+            Error(f) -> {
                 // (What was raised says more than a connection that is gone.)
                 try undo(connection);
-                reraise((class, reason, stack));
-                raise "raised again";
+                raise f;
             },
-            _ -> raise "not a result",
         };
     }
 
@@ -140,17 +131,6 @@ module Queries {
     function control(connection: unknown, statement: string) {
         query(connection, statement, []);
     }
-
-    // `try` gives an error's text only, and what `work` raises must go on as
-    // it was: this is how the lib's own run time catches and raises again
-    // (`Potion.erlang@`, which is there in every program that has a
-    // database).
-    function attempt(work: Fn<unknown>): Result<unknown, (atom, unknown, unknown)> ->
-        erlang.attempted(#"Potion.erlang@", #attempt, [work]);
-
-    // Never returns.
-    function reraise(failure: (atom, unknown, unknown)): unknown ->
-        erlang.raised(#"Potion.erlang@", #reraise, [failure]);
 
     // A constraint's failure as a value; any other is raised, with
     // Postgres's message.

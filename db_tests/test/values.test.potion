@@ -93,9 +93,9 @@ module ValuesTest {
         assert App.Db.one<string>(sql"select ${12}::numeric as n") == Ok(Ok("12"));
         assert App.Db.one<string>(sql"select ${0.1}::numeric as n") == Ok(Ok("0.1"));
         assert App.Db.one<string>(sql"select ${1.0e21}::numeric(30, 1) as n") == Ok(Ok("1000000000000000000000.0"));
-        assert const Error((_, why)) = try App.Db.one<string>(sql"select ${"12,5"}::numeric as n");
-        assert why == "\"12,5\" is not a number, and a Postgres `numeric` is wanted";
-        assert const Error((_, _)) = try App.Db.one<string>(sql"select ${"1e999999999"}::numeric as n");
+        assert const Error(why) = try App.Db.one<string>(sql"select ${"12,5"}::numeric as n");
+        assert why.text() == "\"12,5\" is not a number, and a Postgres `numeric` is wanted";
+        assert const Error(_) = try App.Db.one<string>(sql"select ${"1e999999999"}::numeric as n");
     }
 
     test "decimals for numeric" {
@@ -132,12 +132,12 @@ module ValuesTest {
 
     test "values that do not fit raise, and the pool goes on" {
         db();
-        assert const Error((_, big)) = try App.Db.run(sql"insert into samples (id, small) values (1, ${40_000})");
-        assert big == "40000 does not fit in a Postgres smallint";
-        assert const Error((_, uuid)) = try App.Db.run(sql"insert into samples (id, key) values (1, ${"nope"})");
-        assert String.contains(uuid, "a uuid");
-        assert const Error((_, kind)) = try App.Db.run(sql"insert into samples (id, level) values (1, ${"gold"})");
-        assert String.contains(kind, "invalid input value for enum tier");
+        assert const Error(big) = try App.Db.run(sql"insert into samples (id, small) values (1, ${40_000})");
+        assert big.text() == "40000 does not fit in a Postgres smallint";
+        assert const Error(uuid) = try App.Db.run(sql"insert into samples (id, key) values (1, ${"nope"})");
+        assert String.contains(uuid.text(), "a uuid");
+        assert const Error(kind) = try App.Db.run(sql"insert into samples (id, level) values (1, ${"gold"})");
+        assert String.contains(kind.text(), "invalid input value for enum tier");
         for (let i = 0; i < 5; i++) {
             assert App.Db.one<int>(sql"select 1 as n") == Ok(Ok(1));
         }
@@ -184,8 +184,8 @@ module ValuesTest {
         const grid = [[1, 2, 3], [4, 5, 6]];
         assert App.Db.one<string>(unchecked sql"select ${grid}::int[]::text") == Ok(Ok("{{1,2,3},{4,5,6}}"));
         assert App.Db.one<string>(unchecked sql"select ${[["::1"], ["::2"]]}::inet[]::text") == Ok(Ok("{{::1},{::2}}"));
-        assert const Error((_, why)) = try App.Db.one<string>(unchecked sql"select ${[[1], [2, 3]]}::int[]::text");
-        assert String.contains(why, "of one length");
+        assert const Error(why) = try App.Db.one<string>(unchecked sql"select ${[[1], [2, 3]]}::int[]::text");
+        assert String.contains(why.text(), "of one length");
         // A list in a `jsonb[]` is an element, not a dimension.
         const docs: list<Json> = [[1, 2], [], {"a": #null}];
         assert App.Db.run(sql"insert into samples (id, docs) values (1, ${docs})") == Ok(1);
