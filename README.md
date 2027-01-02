@@ -23,7 +23,10 @@ module Users {
 
 ## Install
 
-It is not on Hex yet. Depend on the folder:
+It is not on Hex yet: clone it, and depend on the folder. The file
+`potion-commit` names the version of the compiler that it was last tested
+with; [Potion's README](https://github.com/potion-lang/potion#a-web-program-from-an-empty-folder)
+lists versions that work together.
 
 ```toml
 [dependencies]
