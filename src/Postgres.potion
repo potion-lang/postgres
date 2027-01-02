@@ -29,7 +29,8 @@ extern server Postgres(
     binary_types: list<string> = []
 ): SqlDatabase {
     // The pool is the process. It starts at once and connects behind: a
-    // database that cannot be reached is logged and tried again.
+    // database that cannot be reached is logged and tried again (`ready`
+    // says whether it is).
     function start(db: Postgres, name: atom): Result<pid<void>, unknown> {
         const options = Url.options(db.url)?;
         application.ensure_all_started(#postgrex)?;
@@ -42,6 +43,12 @@ extern server Postgres(
             ...options,
         ]);
     }
+
+    /// Whether the database answers now: `App.Db.ready()` runs `select 1` on a
+    /// connection of the pool. `false` when no answer comes within a second,
+    /// also when every connection is busy for that long. The pool runs
+    /// before it is connected, so this is what a health check asks.
+    export function ready(db: atom): bool -> Queries.answers(db, 1_000);
 
     /// What `App.Db.all`, `one` and `run` call.
     export function query(connection: unknown, text: string, params: list<unknown>): Result<SqlRows, SqlError> ->

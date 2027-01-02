@@ -39,6 +39,21 @@ module Queries {
         };
     }
 
+    // Whether the pool gets an answer from the database within `ms`
+    // milliseconds. In a task, as the wait for a connection of the pool has
+    // no time limit of its own; stopped, it gives its place up.
+    export function answers(pool: atom, ms: int): bool {
+        const asked = Task.start((): bool -> match (try query(pool, "select 1", [])) {
+            Ok(Ok(_)) -> true,
+            _ -> false,
+        });
+        const answer = Task.await_within(asked, ms);
+        if (answer == #none) {
+            Task.stop(asked);
+        }
+        return answer ?? false;
+    }
+
     // (Postgrex's `nil`s: a statement that gives no rows.)
     function rows_of(result: QueryResult): SqlRows -> SqlRows(
         columns: match (result.columns) {

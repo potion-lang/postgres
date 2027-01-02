@@ -1,0 +1,20 @@
+module ReadyTest {
+    test "a database that answers is ready" {
+        App.start();
+        assert App.Db.ready();
+    }
+
+    test "a pool whose database cannot be reached runs, and is not ready" {
+        // (Nothing listens on port 1.)
+        const db = Postgres.start(url: "postgres://nobody@127.0.0.1:1/nothing", pool_size: 1);
+        assert !db.ready();
+    }
+
+    test "a pool whose connections are all busy is not ready, and is again after" {
+        const db = Postgres.start(url: Env.require("DATABASE_URL"), pool_size: 1);
+        assert db.ready();
+        const busy = db.transaction((tx): Result<bool, SqlError> -> Ok(db.ready()));
+        assert busy == Ok(false);
+        assert db.ready();
+    }
+}

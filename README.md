@@ -36,7 +36,9 @@ schema = "migrations"
 
 `potion migrate` (or `bin/<name> migrate` in a release) then applies the
 files of `migrations/` to the database. `timeout` does not count for them:
-a long migration runs to its end.
+a long migration runs to its end. In CI, set `POTION_MIGRATE_STRICT=true`:
+a file that was applied and is no longer in `migrations/` is then an error,
+not a note.
 
 It needs Erlang/OTP 29 or newer, as Potion does, and Elixir's Mix to fetch
 Postgrex. It is tested with Postgres 16.
@@ -73,6 +75,12 @@ Any other setting is an error. What the URL leaves out comes from `PGUSER`,
 A wrong URL stops the supervisor from starting. A database that cannot be
 reached does not: the pool logs it and goes on trying, and queries raise
 until it connects.
+
+`App.Db.ready()` says whether the database answers now: it runs `select 1` on
+a connection of the pool, and is `false` when no answer comes within a second
+(the database is down or hangs, or every connection is busy for that long).
+A started application is not a ready one, so let a health check ask this, not
+only whether the program runs.
 
 ## Types
 
